@@ -6,27 +6,23 @@ class ApproveStageRequestModel {
   final int? departmentId;
   final bool? finish;
 
-  const ApproveStageRequestModel.manualFinish({
-    required this.expectedVersion,
-  })  : departmentId = null,
-        finish = true;
+  const ApproveStageRequestModel.manualFinish({required this.expectedVersion})
+    : departmentId = null,
+      finish = true;
 
   const ApproveStageRequestModel.manualTransfer({
     required this.expectedVersion,
-    required int departmentId,
-  })  : departmentId = departmentId,
-        finish = null;
+    required int this.departmentId,
+  }) : finish = null;
 
-  const ApproveStageRequestModel.automatic({
-    required this.expectedVersion,
-  })  : departmentId = null,
-        finish = null;
+  const ApproveStageRequestModel.automatic({required this.expectedVersion})
+    : departmentId = null,
+      finish = null;
 
   Map<String, dynamic> toJson() {
     return {
       'expected_version': expectedVersion,
-      if (departmentId != null)
-        'department_id': departmentId,
+      if (departmentId != null) 'department_id': departmentId,
       if (finish != null) 'finish': finish,
     };
   }

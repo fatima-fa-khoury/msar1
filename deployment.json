@@ -1,0 +1,10 @@
+{
+  "source_repository": "deaa803/massar-frontend",
+  "source_commit": "991eafff113281b618875f8b6dde579c0cc000a0",
+  "upstream_base_commit": "cdb768741815bd2627cfa3a59647c16d1d84944d",
+  "base_href": "/msar1/",
+  "main_dart_js_sha256": "bb514e8b5377e13b3e82374abf2a13591e20c4a406c7903fac170072f17e0922",
+  "tests_passed": 117,
+  "flutter_version": "3.44.6",
+  "dart_version": "3.12.2"
+}

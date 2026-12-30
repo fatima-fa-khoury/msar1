@@ -1,0 +1,8 @@
+{
+  "projects": { "default": "massar-workflow-2026" },
+  "targets": {
+    "massar-workflow-2026": {
+      "hosting": { "department-head": ["massar-department-head"] }
+    }
+  }
+}

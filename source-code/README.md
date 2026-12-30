@@ -1,16 +1,92 @@
-# msar1
+# مسار — واجهات رئيس القسم
 
-A new Flutter project.
+## المستودع والنشر
 
-## Getting Started
+- المستودع الخاص: https://github.com/deaa803/massar-frontend
+- المستودع الأصلي: https://github.com/fatima-fa-khoury/msar1
+- رابط النشر المعتمد: https://fatima-fa-khoury.github.io/msar1/
+- كود Flutter في المستودع الأصلي ضمن `source-code/`، ونسخة الويب المنشورة في جذر فرع `main`.
 
-This project is a starting point for a Flutter application.
+لبناء نسخة GitHub Pages من هذا المجلد:
 
-A few resources to get you started if this is your first Flutter project:
+```powershell
+flutter test --no-pub
+flutter build web --release --base-href /msar1/ --no-pub
+```
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+تُنقل محتويات `build/web/` إلى جذر المستودع الأصلي مع إبقاء `source-code/` وإضافة `.nojekyll`، ثم تُرفع إلى `main`. إعداد Pages الحالي ينشر جذر هذا الفرع تلقائياً. لا ترفع مجلد `build` إلى مستودع الكود الخاص؛ يبقى مستودع `deaa803/massar-frontend` خاصاً.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+أصل CORS الخاص بهذا الموقع هو `https://fatima-fa-khoury.github.io` دون المسار `/msar1/`. فحص OPTIONS لطلب تسجيل الدخول أكد السماح بهذا الأصل وطرق الطلب ورؤوس المصادقة والمحتوى وIdempotency-Key. يبقى اختبار التدفقات المصادق عليها بحاجة إلى حساب فعلي.
+
+النشر السابق على Firebase متاح على `https://massar-department-head.web.app`، وإعداداته محفوظة في `firebase.json` و`.firebaserc`؛ النشر المطلوب لهذه النسخة هو GitHub Pages.
+
+المشروع المحلي مبني على كود المشروع الأصلي، مع إضافة رئيس القسم ضمن نفس بنية المجلدات وتدفّق تسجيل الدخول.
+
+## التشغيل
+
+من هذا المجلد:
+
+```powershell
+flutter run -d chrome
+```
+
+المدخل الوحيد هو `lib/main.dart`. حساب `receptionist` يتابع إلى واجهاته الأصلية، وحساب `department_head` الفعال المرتبط بقسم يتابع إلى واجهات رئيس القسم.
+
+عنوان API يأتي من `lib/core/network/api_constants.dart`، وخدمة رئيس القسم تستخدم `ApiClient` نفسه. لا تُحفظ بيانات دخول تجريبية داخل التطبيق.
+
+## ملفات العمل
+
+- الشاشات: `lib/screens/department_head_screens`.
+- العناصر المشتركة الجديدة: الملفات `department_head_*` ضمن `lib/screens/widgets`.
+- الخدمات وإدارة الحالة: `lib/features/department_head`.
+- النماذج: `lib/core/models/department_head`.
+- الهوية: `lib/core/theme/department_head_theme.dart` و`assets/branding` و`assets/font`.
+- سجل التعديلات: `CHANGES.md`.
+- جرد الملفات مقارنة بالمصدر: `docs/DEPARTMENT_HEAD_FILES.md`.
+
+## التحقق
+
+```powershell
+flutter test --no-pub
+flutter build web --no-pub
+```
+
+معاينات `ui_previews` مولدة من الاختبارات ببيانات وهمية، وليست صوراً من حساب حقيقي أو إثبات اتصال بالسيرفر.
+
+## المرفقات
+
+- اختيار ملف واحد مع عرض الاسم والحجم والتصنيف والملاحظات وفرع التنفيذ عند الحاجة.
+- الأنواع المسموحة: PDF وJPG وJPEG وPNG وWebP وDOCX، حتى 10 MiB.
+- إلغاء الاختيار أو الحفظ لا يُرسل معاملة جديدة ولا يُظهر نجاحاً كاذباً.
+- الرفع يتم عبر ApiClient الأصلي مع expected_version وIdempotency-Key وtoken_id للفرع.
+- تنزيل مصادق عليه بالـBearer ثم حفظ البايتات محلياً؛ لا يُفتح رابط عام غير مصادق عليه.
+- معاينة الصور وتكبيرها مع زر حفظ، وتنزيل بقية الأنواع إلى الجهاز.
+- إذا لم تتأكد نتيجة الرفع، يُقفل تعديل البيانات وتُعاد العملية بنفس الملف والمفتاح.
+- مكتبة file_picker أضافها المستخدم؛ تم التوافق مع API الإصدار 13.6.3 المثبّت محلياً.
+
+## المتبقي
+
+- تفعيل Firebase Push الفعلي ينتظر تثبيت المستخدم للمكتبات وإعدادات المنصات وVAPID للويب. إدارة تسجيل الجهاز وتجديد التوكن وفكه موجودة ومختبرة بموصّل وهمي؛ القالب وخطوات التفعيل في docs/FIREBASE_PUSH_SETUP_AR.md. مركز الإشعارات REST يعمل مستقلاً.
+- التحقق على خادم التشغيل بحساب رئيس قسم فعلي، خصوصاً اختلافات أشكال سجلات التفاصيل والصلاحيات.
+
+## المواطنون والموظفون والسجلات
+
+- قائمة «المواطنون» في الشريط الجانبي: عرض وبحث بالاسم أو الهاتف أو الرقم الوطني. البحث POST؛ لا يظهر الرقم الوطني في رابط الطلب. يعرض الخادم أول 10 نتائج للبحث، مع توضيح ضرورة تضييقه عند الحاجة.
+- ملف المواطن: البيانات المحجوبة كما يعيدها الخادم، ومعاملاته مع صفحات وفتح التفاصيل. يدعم الرد الخاص transactions وpagination دون افتراض شكل قائمة المعاملات العام.
+- «موظفو القسم»: الموظفون الفعّالون بالقسم الحالي فقط، بحث بالاسم والبريد والرقم الوظيفي، وصفحات بالرد المتداخل data.data. العرض لا يضيف إدارة مستخدمين أو تكليفاً يدوياً.
+- تفاصيل المعاملة تعرض سجل طلبات الإغلاق وقراراتها، الإغلاق النهائي وأسباب الرفض المحفوظة وقت القرار، وتنبيهات وتصعيدات التأخير.
+- انتهاء الجلسة 401 من خدمة رئيس القسم ينظّف البيانات ويعيد الدخول ويزيل الصفحات الفرعية. الرد القديم بعد تبديل الحساب لا يُعرض ولا يُبطل حساباً أحدث. الخروج المحلي يستمر عند فشل طلب الخادم.
+- معاينات المواطنين والموظفين في ui_previews ببيانات اختبارية فقط.
+
+لا يثبّت الوكيل مكتبات جديدة؛ المستخدم ينفّذ أوامر إضافة المكتبات حسب الاتفاق.
+
+## مرجع التصميم
+
+تم اقتباس الغلاف والفلاتر وبطاقات الحساب والملخص والجدول من مشروع forntend diab، مع تكييف بيانات رئيس القسم. خريطة المصادر والتحقق البصري في docs/DIAB_DESIGN_MATCH.md. لم تتغير شاشات النافذة الواحدة أو ملفات مشروع diab.
+
+
+## سير مراجعة نتيجة الموظف
+
+من تفاصيل المعاملة افتح «مراجعة نتيجة الموظف». تظهر الإفادة والمتطلبات وإجراءات المراجعة القادمة من الخادم. عند التنفيذ المتوازي اختر الفرع أولاً. اختيار القرار يحدّث تفاصيل المعاملة للتحقق من بقاء الإجراء متاحاً قبل فتح نموذج القرار. الرفض المباشر يدعم ربط القرار اختيارياً بوثيقة من المعاملة نفسها.
+
+معاينات إضافية ببيانات اختبارية: department-head-details-desktop.png وdepartment-head-review-desktop.png وdepartment-head-decision-desktop.png، ونسخ mobile المقابلة ضمن ui_previews.
