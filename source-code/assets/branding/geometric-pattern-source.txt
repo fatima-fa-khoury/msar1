@@ -1,5 +1,0 @@
-Approved by the user on 2026-12-27.
-Unmodified PNG: https://jihat.org/assets/identity/png/momc-visual-identity__texture1.png
-Catalog: https://jihat.org/visual-identity
-Catalog identifies the source as the Ministry of Information visual identity portal.
-Rendering tint and opacity are applied in Flutter; the PNG geometry is unchanged.

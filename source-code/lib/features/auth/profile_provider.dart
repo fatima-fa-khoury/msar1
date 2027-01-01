@@ -1,15 +1,11 @@
+
 import 'package:flutter/foundation.dart';
-import '../../core/network/api_client.dart';
 import 'profile_service.dart';
 
 class ProfileProvider extends ChangeNotifier {
-  ProfileProvider(ProfileService service) : this.fromLoader(service.getProfile);
+  ProfileProvider(this._service);
 
-  ProfileProvider.fromLoader(this._load, {Map<String, dynamic>? initialUser})
-    : _user = initialUser;
-
-  final Future<Map<String, dynamic>> Function() _load;
-  bool _disposed = false;
+  final ProfileService _service;
 
   Map<String, dynamic>? _user;
   bool _isLoading = false;
@@ -20,28 +16,19 @@ class ProfileProvider extends ChangeNotifier {
   String? get error => _error;
 
   Future<void> loadProfile() async {
-    if (_isLoading || _disposed) return;
+    if (_isLoading) return;
 
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      final user = await _load();
-      if (!_disposed) _user = user;
-    } on ApiException catch (e) {
-      if (!_disposed) _error = e.message;
-    } catch (_) {
-      if (!_disposed) _error = 'تعذّر تحديث بيانات الحساب. حاول مرة أخرى.';
+      _user = await _service.getProfile();
+    } catch (e) {
+      _error = e.toString();
     } finally {
       _isLoading = false;
-      if (!_disposed) notifyListeners();
+      notifyListeners();
     }
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
   }
 }

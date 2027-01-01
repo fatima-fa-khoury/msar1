@@ -1,11 +1,11 @@
 {
-    "name": "مسار — محافظة حمص",
-    "short_name": "مسار",
+    "name": "msar1",
+    "short_name": "msar1",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#F8F7F2",
-    "theme_color": "#054239",
-    "description": "نظام تتبع وتحليل حركة معاملات المواطنين",
+    "background_color": "#0175C2",
+    "theme_color": "#0175C2",
+    "description": "A new Flutter project.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

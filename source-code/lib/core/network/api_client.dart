@@ -1,7 +1,6 @@
-import 'dart:async';
+ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
-import 'api_download.dart';
 
 import 'package:http/http.dart' as http;
 import 'package:msar1/core/network/api_constants.dart';
@@ -13,15 +12,11 @@ class ApiException implements Exception {
     this.message, {
     this.statusCode,
     this.errors,
-    this.code,
-    this.retryAfter,
   });
 
   final String message;
   final int? statusCode;
   final Map<String, dynamic>? errors;
-  final String? code;
-  final Duration? retryAfter;
 
   bool get isUnauthorized => statusCode == 401;
   bool get isForbidden => statusCode == 403;
@@ -33,51 +28,56 @@ class ApiException implements Exception {
 }
 
 class ApiClient {
-  ApiClient({http.Client? client, this.timeout = const Duration(seconds: 30)})
-    : _client = client ?? http.Client();
+  ApiClient({
+    http.Client? client,
+    this.timeout = const Duration(seconds: 30),
+  }) : _client = client ?? http.Client();
 
   static const String baseUrl = ApiConstants.baseUrl;
 
   final http.Client _client;
   final Duration timeout;
   String? _accessToken;
-  DateTime? _retryNotBefore;
 
-  //حفظ البيانات ووقت انتهاء صلاحيتها
-  final _cache = <String, ({dynamic data, DateTime expiresAt})>{};
+//حفظ البيانات ووقت انتهاء صلاحيتها
+  final _cache = <String, ({
+  dynamic data,
+  DateTime expiresAt,
+})>{};
 
-  //منع تكرار الطلبات اللي لسا قيد التنفيذ
-  final _pendingGets = <String, Future<dynamic>>{};
+//منع تكرار الطلبات اللي لسا قيد التنفيذ
+final _pendingGets = <String, Future<dynamic>>{};
 
-  //منع حفظ نتائج جلسة قديمة بعد تبديل الحساب
-  int _cacheGeneration = 0;
+//منع حفظ نتائج جلسة قديمة بعد تبديل الحساب
+int _cacheGeneration = 0;
 
-  //مكان مشترك لحفظ بيانات المستخدم بالذاكرة
-  Map<String, dynamic>? _currentUser;
+//مكان مشترك لحفظ بيانات المستخدم بالذاكرة
+Map<String, dynamic>? _currentUser;
 
-  Map<String, dynamic>? get currentUser => _currentUser;
+Map<String, dynamic>? get currentUser => _currentUser;
 
-  void setCurrentUser(Map<String, dynamic> user) {
-    _currentUser = user;
-  }
+void setCurrentUser(Map<String, dynamic> user) {
+  _currentUser = user;
+}
 
-  //حتى ما تبقى بيانات المستخدم السابق بالذاكرة عند تسجيل الدخول بحساب مختلف
-  void setAccessToken(String token) {
-    final newToken = token.trim();
+//حتى ما تبقى بيانات المستخدم السابق بالذاكرة عند تسجيل الدخول بحساب مختلف
+void setAccessToken(String token) {
+  final newToken = token.trim();
 
-    if (_accessToken != newToken) {
-      _currentUser = null;
-      clearCache();
-    }
-
-    _accessToken = newToken;
-  }
-
-  void clearAccessToken() {
-    _accessToken = null;
+  if (_accessToken != newToken) {
     _currentUser = null;
-    clearCache();
+     clearCache();
   }
+
+  _accessToken = newToken;
+}
+
+void clearAccessToken() {
+  _accessToken = null;
+  _currentUser = null;
+   clearCache();
+}
+ 
 
   Uri _uri(String endpoint, {Map<String, String>? queryParameters}) {
     final base = baseUrl.replaceFirst(RegExp(r'/+$'), '');
@@ -123,61 +123,78 @@ class ApiClient {
     );
   }
 
-  Future<dynamic> getCached(
-    String endpoint, {
-    Map<String, String>? queryParameters,
-    Duration ttl = const Duration(minutes: 5),
-  }) async {
-    // السماح بتخزين البيانات المرجعية فقط.
-    if (_accessToken == null ||
-        _accessToken!.isEmpty ||
-        (endpoint != ApiConstants.departments &&
-            endpoint != ApiConstants.transactionTypes)) {
-      return get(endpoint, queryParameters: queryParameters);
+
+Future<dynamic> getCached(
+  String endpoint, {
+  Map<String, String>? queryParameters,
+  Duration ttl = const Duration(minutes: 5),
+}) async {
+  // السماح بتخزين البيانات المرجعية فقط.
+  if (_accessToken == null ||
+      _accessToken!.isEmpty ||
+      (endpoint != ApiConstants.departments &&
+       endpoint != ApiConstants.transactionTypes)) {
+    return get(
+      endpoint,
+      queryParameters: queryParameters,
+    );
+  }
+
+  final key = _uri(
+    endpoint,
+    queryParameters: queryParameters,
+  ).toString();
+
+  final cached = _cache[key];
+
+  // استخدام البيانات إذا كانت لا تزال صالحة.
+  if (cached != null &&
+      DateTime.now().isBefore(cached.expiresAt)) {
+    return cached.data;
+  }
+
+  _cache.remove(key);
+
+  // إذا كان الطلب قيد التنفيذ ننتظر نتيجته.
+  final pending = _pendingGets[key];
+
+  if (pending != null) {
+    return pending;
+  }
+
+  final generation = _cacheGeneration;
+
+  final request = () async {
+    final data = await get(
+      endpoint,
+      queryParameters: queryParameters,
+    );
+
+    if (generation != _cacheGeneration) {
+      throw const ApiException(
+        'تغيرت الجلسة أثناء تحميل البيانات.',
+      );
     }
 
-    final key = _uri(endpoint, queryParameters: queryParameters).toString();
+    _cache[key] = (
+      data: data,
+      expiresAt: DateTime.now().add(ttl),
+    );
 
-    final cached = _cache[key];
+    return data;
+  }();
 
-    // استخدام البيانات إذا كانت لا تزال صالحة.
-    if (cached != null && DateTime.now().isBefore(cached.expiresAt)) {
-      return cached.data;
-    }
+  _pendingGets[key] = request;
 
-    _cache.remove(key);
-
-    // إذا كان الطلب قيد التنفيذ ننتظر نتيجته.
-    final pending = _pendingGets[key];
-
-    if (pending != null) {
-      return pending;
-    }
-
-    final generation = _cacheGeneration;
-
-    final request = () async {
-      final data = await get(endpoint, queryParameters: queryParameters);
-
-      if (generation != _cacheGeneration) {
-        throw const ApiException('تغيرت الجلسة أثناء تحميل البيانات.');
-      }
-
-      _cache[key] = (data: data, expiresAt: DateTime.now().add(ttl));
-
-      return data;
-    }();
-
-    _pendingGets[key] = request;
-
-    try {
-      return await request;
-    } finally {
-      if (identical(_pendingGets[key], request)) {
-        _pendingGets.remove(key);
-      }
+  try {
+    return await request;
+  } finally {
+    if (identical(_pendingGets[key], request)) {
+      _pendingGets.remove(key);
     }
   }
+}
+
 
   Future<dynamic> post(
     String endpoint,
@@ -224,7 +241,10 @@ class ApiClient {
     );
   }
 
-  Future<void> delete(String endpoint, {Map<String, String>? headers}) async {
+  Future<void> delete(
+    String endpoint, {
+    Map<String, String>? headers,
+  }) async {
     await _request('DELETE', endpoint, headers: headers);
   }
 
@@ -280,33 +300,15 @@ class ApiClient {
   Future<Uint8List> getBytes(
     String endpoint, {
     Map<String, String>? headers,
-  }) async => (await getDownload(endpoint, headers: headers)).bytes;
-
-  Future<ApiDownload> getDownload(
-    String endpoint, {
-    Map<String, String>? headers,
   }) async {
     final request = http.Request('GET', _uri(endpoint));
     request.headers.addAll(_headers(extra: headers));
+
     final response = await _send(request);
-    return ApiDownload(
-      response.bodyBytes,
-      fileName: ApiDownload.dispositionFileName(
-        response.headers['content-disposition'],
-      ),
-      contentType: response.headers['content-type'],
-    );
+    return response.bodyBytes;
   }
 
   Future<http.Response> _send(http.BaseRequest request) async {
-    final remaining = _retryNotBefore?.difference(DateTime.now().toUtc());
-    if (remaining != null && remaining > Duration.zero) {
-      throw ApiException(
-        'طلبات كثيرة. انتظر قليلاً قبل المحاولة مجدداً.',
-        statusCode: 429,
-        retryAfter: remaining,
-      );
-    }
     try {
       final response = await _client
           .send(request)
@@ -314,11 +316,7 @@ class ApiClient {
           .timeout(timeout);
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        final error = _serverError(response);
-        if (error.statusCode == 429 && error.retryAfter != null) {
-          _retryNotBefore = DateTime.now().toUtc().add(error.retryAfter!);
-        }
-        throw error;
+        throw _serverError(response);
       }
 
       return response;
@@ -326,7 +324,8 @@ class ApiClient {
       rethrow;
     } on TimeoutException {
       throw const ApiException('انتهت مهلة الاتصال بالخادم.');
-    } on http.ClientException catch (e) {
+    }
+         on http.ClientException catch (e) {
       debugPrint('HTTP ${request.method} ${request.url} — ${e.message}');
       throw const ApiException('تعذّر الاتصال بالخادم.');
     }
@@ -348,7 +347,6 @@ class ApiClient {
   ApiException _serverError(http.Response response) {
     var message = 'تعذّر إتمام الطلب (${response.statusCode}).';
     Map<String, dynamic>? errors;
-    String? code;
 
     try {
       final data = jsonDecode(utf8.decode(response.bodyBytes));
@@ -356,7 +354,6 @@ class ApiClient {
       if (data is Map<String, dynamic>) {
         final serverMessage = data['message'];
         final fieldErrors = data['errors'];
-        if (data['code'] is String) code = data['code'] as String;
 
         if (serverMessage is String && serverMessage.trim().isNotEmpty) {
           message = serverMessage;
@@ -374,61 +371,22 @@ class ApiClient {
       message,
       statusCode: response.statusCode,
       errors: errors,
-      code: code,
-      retryAfter: response.statusCode == 429
-          ? _retryAfter(response.headers['retry-after'])
-          : null,
     );
   }
 
-  static Duration? _retryAfter(String? value) {
-    if (value == null) return null;
-    final seconds = int.tryParse(value.trim());
-    if (seconds != null) return seconds < 0 ? null : Duration(seconds: seconds);
-    final match = RegExp(
-      r'^\w{3}, (\d{2}) (\w{3}) (\d{4}) (\d{2}):(\d{2}):(\d{2}) GMT$',
-    ).firstMatch(value.trim());
-    if (match == null) return null;
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    final month = months.indexOf(match.group(2)!) + 1;
-    if (month == 0) return null;
-    final until = DateTime.utc(
-      int.parse(match.group(3)!),
-      month,
-      int.parse(match.group(1)!),
-      int.parse(match.group(4)!),
-      int.parse(match.group(5)!),
-      int.parse(match.group(6)!),
-    );
-    final remaining = until.difference(DateTime.now().toUtc());
-    return remaining.isNegative ? Duration.zero : remaining;
-  }
-
-  void clearCache() {
-    _cacheGeneration++;
-    _cache.clear();
-    _pendingGets.clear();
-  }
+void clearCache() {
+  _cacheGeneration++;
+  _cache.clear();
+  _pendingGets.clear();
+}
 
   void dispose() {
     _client.close();
   }
 }
-
-/*import 'dart:convert';
+ 
+ 
+ /*import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
